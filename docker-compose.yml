@@ -3,9 +3,9 @@ services:
     image: postgres:16-alpine
     container_name: produtos-db
     environment:
-      POSTGRES_USER: app
-      POSTGRES_PASSWORD: app
-      POSTGRES_DB: produtos
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: ${POSTGRES_DB:-produtos}
     ports:
       - "5432:5432"
     volumes:
@@ -19,13 +19,14 @@ services:
       # pg_isready -U app -d produtos testa postgres e ver se conectar ao
       # servidor e responde com exit code 0 se estiver pronto para aceitar conexões.
       # -U app = usuário; -d produtos = database.
-      test: ["CMD-SHELL", "pg_isready -U app -d produtos"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       #a cada 5 segundos o Docker roda o teste.
       interval: 5s
       #se o comando não terminar em 3 segundos, conta como falha.
       timeout: 3s
       # retries: 5: o container só é marcado como unhealthy após 5 falhas consecutivas.
-      retries: 5
+      retries: 10
+    networks: [backend]
 
   redis:
     image: redis:7-alpine
@@ -40,7 +41,45 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
-      retries: 5
+      retries: 10
+    networks: [backend]
+
+  migrate:
+    build:
+      context: .
+      target: build          #usa o estágio com devDependencies
+    command: ["npx", "node-pg-migrate", "up", "-m", "migrations"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@postgres:5432/${POSTGRES_DB:-produtos}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks: [backend]
+
+  api:
+    build: .
+    container_name: produtos-api
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@postgres:5432/${POSTGRES_DB:-produtos}
+      REDIS_URL: redis://redis:6379
+      CACHE_TTL_SEGUNDOS: 60
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy #espera o healthcheck passar, espera o container de fato estar pronto
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully #espera a migration terminar direitinho
+    restart: unless-stopped #se a api cair o docker reinicia
+    networks: [backend]
 
 volumes:
   pgdata:
+
+networks:
+  backend:
