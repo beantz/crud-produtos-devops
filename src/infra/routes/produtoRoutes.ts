@@ -13,6 +13,8 @@ import {
 export function criarRotasProduto(c: ProdutoController): Router {
   const r = Router();
 
+  r.get('/health/live', (_req, res) => res.json({ status: 'ok' }));
+
   r.post('/', validar(criarProdutoSchema, 'body'), asyncHandler(c.criar));
   r.get('/', validar(listarQuerySchema, 'query'), asyncHandler(c.listar));
   r.get('/:id', validar(idParamSchema, 'params'), asyncHandler(c.buscar));
