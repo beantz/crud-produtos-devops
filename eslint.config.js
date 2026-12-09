@@ -6,7 +6,9 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    //regras personalizadas
     rules: {
+      //se uuma variavel der erro de nao uso e tiver _ ela deve apenas ser ignorada
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
