@@ -64,8 +64,8 @@ export class PostgresProdutoRepository implements ProdutoRepository {
   }
 
   async listar({
-    nome = '',
-    apenasDisponiveis = false,
+    _nome = '',
+    _apenasDisponiveis = false,
     limite,
     deslocamento = 0,
   }: FiltroListagem): Promise<Produto[]> {

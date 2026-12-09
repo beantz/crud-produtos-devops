@@ -12,6 +12,7 @@ export function validar(schema: ZodSchema, alvo: Alvo) {
     //guarda o dado já validado/convertido
     //diz q em req vai ter um campo para validade, onde ele vai ser um record opcioal string ou unknow
     (req as Request & { validado?: Record<string, unknown> }).validado = {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ...((req as any).validado ?? {}), // ... -> espalha o conteudo desse obj no obj novo
       [alvo]: resultado.data, //novo obj validade
     };

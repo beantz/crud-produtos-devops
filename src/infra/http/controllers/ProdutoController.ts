@@ -17,6 +17,7 @@ interface UseCases {
 
 //criando um novo tipo
 //o & diz ao typs q esse novo tipo possui tudo q request tem e mais um pouco
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ReqValidada = Request & { validado?: { body?: any; params?: any; query?: any } };
 
 export class ProdutoController {

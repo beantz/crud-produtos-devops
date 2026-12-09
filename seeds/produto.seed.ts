@@ -19,11 +19,12 @@ async function main() {
     await repo.adicionar(Produto.criar(d));
   }
 
-  console.log(`Seed concluído (${dados.length} produtos).`);
+  //console.log(`Seed concluído (${dados.length} produtos).`);
 }
 //executa a main e se der erro o ccath resgata
 main()
   .catch((e) => {
-    (console.error(e), process.exit(1));
+    console.error(e);
+    process.exit(1);
   }) //encerra o codigo com saida 1
   .finally(() => pool.end());

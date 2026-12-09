@@ -16,18 +16,22 @@ export class RedisCacheStore implements CacheStore {
 
   //tenta guardar no redis
   //ttl -> por quanto tempo o dado vai existir ate ser apagado
-  async guardar(chave: string, valor: string, ttlSegundos: number): Promise<void> {
+  async guardar(chave: string, valor: string, ttlSegundos: number): Promise<null | string> {
     try {
-      await this.redis.set(chave, valor, 'EX', ttlSegundos);
-    } catch {}
+      return await this.redis.set(chave, valor, 'EX', ttlSegundos);
+    } catch {
+      return null;
+    }
   }
 
   //aceita varias chaves, se nao achar fica como ta
-  async remover(...chaves: string[]): Promise<void> {
+  async remover(...chaves: string[]): Promise<null | void> {
     if (chaves.length === 0) return;
     try {
-      await this.redis.del(...chaves);
-    } catch {}
+      return await this.redis.del(...chaves);
+    } catch {
+      return null;
+    }
   }
 
   //redis processar um comando de cada vez, mesmo q sejam muitos ao mesmo tempo

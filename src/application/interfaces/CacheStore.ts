@@ -1,6 +1,6 @@
 export interface CacheStore {
   obter(chave: string): Promise<string | null>;
-  guardar(chave: string, valor: string, ttlSegundos: number): Promise<void>;
-  remover(...chaves: string[]): Promise<void>;
+  guardar(chave: string, valor: string, ttlSegundos: number): Promise<null | string>;
+  remover(...chaves: string[]): Promise<null | void>;
   incrementar(chave: string): Promise<number>;
 }
