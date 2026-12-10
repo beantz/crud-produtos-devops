@@ -1,0 +1,102 @@
+# lint + testes + build
+name: CI
+
+on: #gatilho
+  push: #quando push for feito
+    branches: [main]
+  pull_request: #quando um pull request for feito
+    branches: [main]
+
+#cancela execuções antigas da mesma branch quando um novo push chega
+concurrency:
+  group: ci-${{ github.ref }} #ci->prefixo de texto pra saber q e um grupo de ci github.ref->referencia a branch q disparou o workflow
+  cancel-in-progress: true #se uma nova for iniciada cancela a atual
+
+permissions: #usar as permissoes q vou listar aqui
+  contents: read #permissao de apenas leitura para o token do github
+
+jobs: #grupo de passos rodando em uma maquina
+  qualidade:
+    name: Lint e tipos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10 #tempo do job inteiro pra rodar
+    steps: #um passo
+      - uses: actions/checkout@v4 #ação pronta, clona o codigo pra dentro da maquina virtual q roda o ci
+
+      - uses: actions/setup-node@v4 #instala o node e configura o npm na vm
+        with:
+          node-version: 22
+          cache: npm           
+
+      - run: npm ci #comando formado
+      - run: npm run lint #acha padroes suspeitos
+      - run: npm run typecheck #valida os tipos
+
+  testes:
+    name: Testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: produtos_test
+        ports: ["5432:5432"]
+        options: >- #options passa comandos para docker run, >- transforma tudo em seguida dele em uma linha
+          --health-cmd "pg_isready -U app -d produtos_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://app:app@localhost:5432/produtos_test
+      DATABASE_URL_TEST: postgres://app:app@localhost:5432/produtos_test
+      REDIS_URL: redis://localhost:6379/1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Aplicar migrations no banco de teste
+        run: npx node-pg-migrate up -m migrations
+
+      - name: Testes com cobertura
+        run: npm run test:cov
+
+      - name: Publicar relatório de cobertura
+        if: always()            #envia mesmo se os testes falharem
+        uses: actions/upload-artifact@v4 #salva arquivos gerados durante a execução do ci
+        with:
+          name: coverage #gera arquivos zip
+          path: coverage/ #onde vao ser salvos
+          retention-days: 7 #duram por 7 dias
+
+  build:
+    name: Build
+    needs: [qualidade, testes] #build so roda se esses dois passarem
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
